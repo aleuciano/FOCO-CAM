@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado Oficial CAM - Foco na Prova</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f0f2f5; }
+        
+        /* Flashcard Styles */
+        .card-flip { perspective: 1000px; height: 450px; }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .card-front { background: white; border: 1px solid #e2e8f0; }
+        .card-back { 
+            background: #f8fafc; 
+            transform: rotateY(180deg); 
+            border: 1px solid #e2e8f0;
+            overflow-y: auto;
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        .card-back::-webkit-scrollbar { width: 6px; }
+        .card-back::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; }
+
+        .badge-category {
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+        }
+        .badge-difficult {
+            background-color: #fee2e2;
+            color: #991b1b;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid #fca5a5;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white p-6 shadow-md">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i data-lucide="truck" class="w-8 h-8 text-yellow-500"></i>
+                    Curso CAM - Foco na Prova
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Baseado nos temas mais frequentes do IMT</p>
+            </div>
+            
+            <div class="flex bg-slate-800 p-1 rounded-lg">
+                <button onclick="setMode('flashcard')" id="btn-flashcard" class="px-4 py-2 rounded-md text-sm font-medium transition-all bg-slate-700 text-white shadow">Flashcards</button>
+                <button onclick="setMode('quiz')" id="btn-quiz" class="px-4 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white">Quiz (Simulado)</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Filters -->
+    <div class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="container mx-auto px-4 py-3 overflow-x-auto">
+            <div class="flex gap-2 min-w-max">
+                <button onclick="filterQuestions('all')" class="filter-btn active px-4 py-1.5 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 hover:bg-yellow-200 transition ring-2 ring-offset-1 ring-yellow-400">Todas (100)</button>
+                <button onclick="filterQuestions('tempos')" class="filter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Tempos de Condução</button>
+                <button onclick="filterQuestions('mecanica')" class="filter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Mecânica</button>
+                <button onclick="filterQuestions('seguranca')" class="filter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Segurança e Socorro</button>
+                <button onclick="filterQuestions('documentacao')" class="filter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Regulamentação</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
+        
+        <!-- Progress -->
+        <div class="w-full max-w-2xl mb-6">
+            <div class="flex justify-between text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">
+                <span id="progress-text">Questão 1 de 100</span>
+                <span id="mode-label" class="text-blue-600">Modo Estudo</span>
+            </div>
+            <div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 1%"></div>
+            </div>
+        </div>
+
+        <!-- Flashcard View -->
+        <div id="flashcard-container" class="w-full max-w-2xl card-flip cursor-pointer mb-8" onclick="flipCard()">
+            <div class="card-inner">
+                <!-- Front -->
+                <div class="card-front">
+                    <div class="absolute top-4 left-4" id="fc-badges"></div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4" id="fc-category">Categoria</span>
+                    <h3 class="text-xl md:text-2xl font-bold text-slate-800 text-center leading-snug" id="fc-question">Carregando...</h3>
+                    <div class="mt-8 text-sm text-blue-500 font-medium flex items-center gap-2 animate-pulse">
+                        <i data-lucide="rotate-cw" class="w-4 h-4"></i> Clique para ver a resposta
+                    </div>
+                </div>
+                <!-- Back -->
+                <div class="card-back">
+                    <div class="w-full mb-4 pb-2 border-b border-slate-200 flex justify-between items-center">
+                        <span class="text-sm font-bold text-slate-400 uppercase">Resposta Correta</span>
+                    </div>
+                    <div class="prose prose-sm prose-slate max-w-none text-slate-700 leading-relaxed text-base" id="fc-answer"></div>
+                    <div class="mt-auto w-full pt-4 text-xs text-slate-400 italic" id="fc-source">Exame CAM / IMT</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="quiz-container" class="hidden w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 p-6 md:p-8">
+            <div class="mb-6">
+                <div id="qz-badges" class="mb-2"></div>
+                <span class="text-xs font-bold text-blue-600 uppercase tracking-widest" id="qz-category">Categoria</span>
+                <h3 class="text-lg md:text-xl font-bold text-slate-800 mt-2 leading-snug" id="qz-question">Pergunta...</h3>
+            </div>
+
+            <div id="qz-options" class="space-y-3">
+                <!-- Options injected via JS -->
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="qz-feedback" class="hidden mt-6 p-4 rounded-lg bg-slate-50 border border-slate-200 animate-fade-in">
+                <div class="flex items-start gap-3">
+                    <div id="fb-icon" class="mt-1"></div>
+                    <div>
+                        <h4 class="font-bold text-sm mb-1" id="fb-title"></h4>
+                        <p class="text-sm text-slate-600 leading-relaxed" id="fb-text"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex gap-4 mt-2">
+            <button onclick="prevQuestion()" class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition font-medium shadow-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Anterior
+            </button>
+            <button onclick="nextQuestion()" class="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition font-medium shadow-md">
+                Próxima <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // --- BASE DE DADOS: 100 QUESTÕES CAM (Foco na Prova) ---
+        const questionsDB = [
+            // TEMPOS DE CONDUÇÃO E REPOUSO (Regulamento 561/2006)
+            { category: 'tempos', question: "Qual é o tempo máximo de condução contínua permitido antes de fazer uma pausa?", answer: "<strong>4 horas e 30 minutos.</strong><br>Após este período, é obrigatória uma pausa de pelo menos 45 minutos.", options: ["4 horas", "4 horas e 30 minutos", "5 horas", "9 horas"], correct: 1 },
+            { category: 'tempos', question: "Como pode ser fracionada a pausa de 45 minutos?", answer: "Em dois períodos: o primeiro de pelo menos <strong>15 minutos</strong> e o segundo de pelo menos <strong>30 minutos</strong> (nessa ordem exata).", options: ["30 min + 15 min", "15 min + 30 min", "15 min + 15 min + 15 min", "Qualquer ordem"], correct: 1 },
+            { category: 'tempos', question: "Qual o limite máximo de condução diária (regra geral)?", answer: "<strong>9 horas.</strong>", options: ["8 horas", "9 horas", "10 horas", "11 horas"], correct: 1 },
+            { category: 'tempos', question: "Quantas vezes por semana pode estender a condução diária para 10 horas?", answer: "No máximo <strong>2 vezes</strong> por semana.", options: ["1 vez", "2 vezes", "3 vezes", "Sempre que necessário"], correct: 1 },
+            { category: 'tempos', question: "Qual o limite máximo de condução semanal?", answer: "<strong>56 horas.</strong>", options: ["45 horas", "48 horas", "56 horas", "90 horas"], correct: 2 },
+            { category: 'tempos', question: "Qual o limite máximo de condução em duas semanas consecutivas?", answer: "<strong>90 horas.</strong>", options: ["90 horas", "100 horas", "112 horas", "80 horas"], correct: 0 },
+            { category: 'tempos', question: "Qual a duração do repouso diário regular?", answer: "Pelo menos <strong>11 horas</strong> consecutivas.", options: ["9 horas", "10 horas", "11 horas", "12 horas"], correct: 2 },
+            { category: 'tempos', question: "Como funciona o repouso diário fracionado?", answer: "Total de <strong>12 horas</strong>: Primeira parte mín. 3h + Segunda parte mín. 9h.", options: ["6h + 6h", "3h + 9h", "4h + 8h", "Qualquer divisão"], correct: 1 },
+            { category: 'tempos', question: "Qual o mínimo para um repouso diário reduzido?", answer: "<strong>9 horas.</strong>", options: ["7 horas", "8 horas", "9 horas", "10 horas"], correct: 2 },
+            { category: 'tempos', question: "Quantas vezes pode fazer repouso diário reduzido entre dois repousos semanais?", answer: "No máximo <strong>3 vezes</strong>.", options: ["2 vezes", "3 vezes", "4 vezes", "Ilimitado"], correct: 1 },
+            { category: 'tempos', question: "Qual a duração do repouso semanal regular?", answer: "<strong>45 horas.</strong>", options: ["24 horas", "36 horas", "45 horas", "48 horas"], correct: 2 },
+            { category: 'tempos', question: "Qual o mínimo admissível para repouso semanal reduzido?", answer: "<strong>24 horas.</strong>", options: ["20 horas", "24 horas", "30 horas", "40 horas"], correct: 1 },
+            { category: 'tempos', question: "Se fizer um repouso semanal reduzido, o que deve fazer depois?", answer: "Compensar as horas em falta até ao final da terceira semana seguinte.", options: ["Nada", "Compensar na semana seguinte", "Compensar até à 3ª semana seguinte", "Pagar multa"], correct: 2 },
+            { category: 'tempos', question: "Quando deve começar o repouso semanal?", answer: "O mais tardar ao fim de <strong>6 períodos</strong> de 24 horas (144 horas) após o repouso anterior.", options: ["Ao fim de 5 dias", "Ao fim de 6 dias (144h)", "Ao fim de 7 dias", "Quando quiser"], correct: 1 },
+            { category: 'tempos', question: "A 'disponibilidade' conta como pausa?", answer: "<strong>Não.</strong> Pausa é tempo livre de qualquer tarefa ou presença obrigatória.", options: ["Sim", "Não", "Depende do patrão", "Apenas em carga"], correct: 1 },
+            { category: 'tempos', question: "Em condução em equipa (2 condutores), qual o período para gozar o repouso diário?", answer: "Dentro de um período de <strong>30 horas</strong>.", options: ["24 horas", "28 horas", "30 horas", "36 horas"], correct: 2 },
+            { category: 'tempos', question: "Em condução em equipa, qual o repouso diário mínimo para cada condutor?", answer: "<strong>9 horas.</strong>", options: ["9 horas", "11 horas", "12 horas", "8 horas"], correct: 0 },
+            { category: 'tempos', question: "O tempo gasto a viajar para chegar ao veículo conta como quê?", answer: "Como <strong>outros trabalhos</strong> ou disponibilidade, nunca como repouso.", options: ["Repouso", "Pausa", "Outros Trabalhos", "Condução"], correct: 2 },
+            { category: 'tempos', question: "O símbolo 'Cama' no tacógrafo significa:", answer: "<strong>Repouso ou Pausa.</strong>", options: ["Condução", "Outros Trabalhos", "Disponibilidade", "Repouso/Pausa"], correct: 3 },
+            { category: 'tempos', question: "O símbolo 'Martelos Cruzados' significa:", answer: "<strong>Outros Trabalhos.</strong>", options: ["Repouso", "Condução", "Outros Trabalhos", "Disponibilidade"], correct: 2 },
+            { category: 'tempos', question: "O símbolo 'Quadrado com risco' significa:", answer: "<strong>Disponibilidade.</strong>", options: ["Condução", "Repouso", "Outros Trabalhos", "Disponibilidade"], correct: 3 },
+            { category: 'tempos', question: "Se o tacógrafo avariar, o que deve fazer?", answer: "Registar os tempos <strong>manualmente</strong> no verso do papel ou fita.", options: ["Parar o camião", "Continuar sem registar", "Registar manualmente", "Ligar à polícia"], correct: 2 },
+            { category: 'tempos', question: "Quanto tempo tem para reparar o tacógrafo em viagem?", answer: "Máximo de <strong>7 dias</strong>.", options: ["24 horas", "3 dias", "7 dias", "15 dias"], correct: 2 },
+            { category: 'tempos', question: "A empresa deve guardar os registos do tacógrafo durante quanto tempo?", answer: "Pelo menos <strong>1 ano</strong>.", options: ["6 meses", "1 ano", "2 anos", "5 anos"], correct: 1 },
+            { category: 'tempos', question: "O cartão de condutor é válido por:", answer: "<strong>5 anos.</strong>", options: ["1 ano", "2 anos", "5 anos", "10 anos"], correct: 2 },
+
+            // MECÂNICA E FÍSICA
+            { category: 'mecanica', question: "O que é o binário do motor?", answer: "É a força de torção disponível no motor (capacidade de realizar trabalho).", options: ["Velocidade máxima", "Força rotacional (esforço)", "Potência em cavalos", "Consumo"], correct: 1 },
+            { category: 'mecanica', question: "Onde se situa a 'Faixa Verde' no conta-rotações?", answer: "Na zona de <strong>binário máximo</strong>, onde o consumo é menor.", options: ["Potência máxima", "Binário máximo", "Ralenti", "Rotação máxima"], correct: 1 },
+            { category: 'mecanica', question: "Qual a função do Turbo?", answer: "Aumentar a potência introduzindo ar sob pressão nos cilindros.", options: ["Arrefecer o motor", "Aumentar a pressão do ar (mais oxigénio)", "Filtrar o combustível", "Reduzir o ruído"], correct: 1 },
+            { category: 'mecanica', question: "Para que serve o Intercooler?", answer: "Arrefecer o ar que sai do turbo antes de entrar no motor (ar frio é mais denso).", options: ["Arrefecer a água", "Arrefecer o óleo", "Arrefecer o ar de admissão", "Aquecer a cabine"], correct: 2 },
+            { category: 'mecanica', question: "As 4 fases do motor diesel a 4 tempos são:", answer: "Admissão, Compressão, Explosão/Expansão, Escape.", options: ["Admissão, Explosão, Escape, Compressão", "Admissão, Compressão, Explosão, Escape", "Explosão, Admissão, Compressão, Escape", "Nenhuma das anteriores"], correct: 1 },
+            { category: 'mecanica', question: "O que é o 'Fading' nos travões?", answer: "Perda de eficácia por sobreaquecimento.", options: ["Vidragem das pastilhas", "Sobreaquecimento e perda de eficácia", "Bloqueio das rodas", "Falta de óleo"], correct: 1 },
+            { category: 'mecanica', question: "Qual a função do sistema ABS?", answer: "Evitar o bloqueio das rodas para manter a dirigibilidade durante a travagem.", options: ["Travar em menos metros", "Evitar bloqueio das rodas", "Travar sozinho", "Arrefecer os travões"], correct: 1 },
+            { category: 'mecanica', question: "O que é o Retardador (Retarder)?", answer: "Um travão auxiliar (hidráulico ou elétrico) que atua na transmissão para poupar o travão de serviço.", options: ["Travão de mão", "Travão de motor", "Travão auxiliar na transmissão", "Sistema de escape"], correct: 2 },
+            { category: 'mecanica', question: "Quando deve usar o Retardador?", answer: "Em <strong>descidas longas</strong> para manter a velocidade sem aquecer os travões de serviço.", options: ["Para parar o veículo", "Em descidas longas", "Em piso escorregadio", "No estacionamento"], correct: 1 },
+            { category: 'mecanica', question: "O que faz o Diferencial?", answer: "Permite que as rodas motrizes girem a velocidades diferentes (ex: em curvas).", options: ["Trava as rodas", "Muda as velocidades", "Permite rotações diferentes nas rodas motrizes", "Liga o motor às rodas"], correct: 2 },
+            { category: 'mecanica', question: "Quando deve verificar a pressão dos pneus?", answer: "Sempre a <strong>frio</strong>.", options: ["A quente", "A frio", "Durante a viagem", "Só na inspeção"], correct: 1 },
+            { category: 'mecanica', question: "Qual o relevo mínimo dos pneus para pesados?", answer: "<strong>1.0 mm</strong> (Nota: Ligeiros é 1.6 mm).", options: ["1.0 mm", "1.6 mm", "2.0 mm", "3.0 mm"], correct: 0 },
+            { category: 'mecanica', question: "Fumo azul no escape indica:", answer: "Consumo excessivo de <strong>óleo</strong>.", options: ["Excesso de gasóleo", "Consumo de óleo", "Água no motor", "Filtro de ar sujo"], correct: 1 },
+            { category: 'mecanica', question: "Fumo negro no escape indica:", answer: "Combustão incompleta (excesso de gasóleo ou falta de ar).", options: ["Consumo de óleo", "Excesso de combustível/Falta de ar", "Motor frio", "Água no combustível"], correct: 1 },
+            { category: 'mecanica', question: "Fumo branco (a quente) indica:", answer: "Presença de <strong>água</strong> na combustão (ex: junta da cabeça queimada).", options: ["Óleo queimado", "Excesso de ar", "Água na combustão", "Filtro sujo"], correct: 2 },
+            { category: 'mecanica', question: "A embraiagem serve para:", answer: "Ligar e desligar o motor da caixa de velocidades.", options: ["Travar o motor", "Ligar o motor à caixa", "Acelerar", "Arrefecer a caixa"], correct: 1 },
+            { category: 'mecanica', question: "O que é a cadeia cinemática?", answer: "Conjunto de órgãos que transmitem a força do motor às rodas (Motor > Embraiagem > Caixa > Veio > Diferencial > Rodas).", options: ["Sistema de travagem", "Sistema de direção", "Transmissão de força do motor às rodas", "Suspensão"], correct: 2 },
+            { category: 'mecanica', question: "Onde atua o travão de estacionamento (mão) nos pesados?", answer: "Geralmente através de molas acumuladoras (pneumático) que bloqueiam as rodas quando se retira o ar.", options: ["Por cabos", "Hidráulico", "Molas acumuladoras (falta de ar)", "Elétrico"], correct: 2 },
+            { category: 'mecanica', question: "Para que serve o secador de ar no sistema de travões?", answer: "Retirar a humidade do ar comprimido para evitar corrosão e congelamento.", options: ["Aquecer o ar", "Retirar humidade", "Aumentar a pressão", "Lubrificar"], correct: 1 },
+            { category: 'mecanica', question: "O fusível serve para:", answer: "Proteger o circuito elétrico contra curto-circuitos ou sobrecargas.", options: ["Aumentar a voltagem", "Proteger contra curto-circuitos", "Gerar energia", "Ligar as luzes"], correct: 1 },
+            
+            // SEGURANÇA, SOCORRO E CONDUÇÃO
+            { category: 'seguranca', question: "Em caso de acidente, qual a ordem correta (PAS)?", answer: "<strong>Prevenir, Alertar, Socorrer.</strong>", options: ["Socorrer, Alertar, Prevenir", "Alertar, Prevenir, Socorrer", "Prevenir, Alertar, Socorrer", "Prevenir, Socorrer, Alertar"], correct: 2 },
+            { category: 'seguranca', question: "Para onde deve apontar o jato do extintor?", answer: "Para a <strong>base</strong> das chamas.", options: ["Para o topo das chamas", "Para o meio", "Para a base", "Para o ar"], correct: 2 },
+            { category: 'seguranca', question: "Como deve agir perante uma hemorragia externa?", answer: "Fazer <strong>compressão direta</strong> sobre a ferida.", options: ["Torniquete", "Compressão direta", "Dar álcool", "Lavar com água quente"], correct: 1 },
+            { category: 'seguranca', question: "O que é o ângulo morto?", answer: "Área ao redor do veículo que o condutor não consegue ver pelos espelhos.", options: ["Zona sem travões", "Área não visível pelos espelhos", "Parte de trás do camião", "Zona iluminada"], correct: 1 },
+            { category: 'seguranca', question: "A força centrífuga empurra o veículo para:", answer: "Para o <strong>exterior</strong> da curva.", options: ["Interior da curva", "Exterior da curva", "Frente", "Trás"], correct: 1 },
+            { category: 'seguranca', question: "Se duplicar a velocidade, a distância de travagem aumenta:", answer: "<strong>4 vezes.</strong>", options: ["2 vezes", "3 vezes", "4 vezes", "Não altera"], correct: 2 },
+            { category: 'seguranca', question: "Qual a taxa de álcool considerada contraordenação grave para condutores profissionais?", answer: "Igual ou superior a <strong>0,2 g/l</strong> (atenção à legislação específica, mas 0,5 é o geral). No exame CAM foca-se no risco zero.", options: ["0,2 g/l", "0,5 g/l", "0,8 g/l", "1,2 g/l"], correct: 0 },
+            { category: 'seguranca', question: "O uso do cinto de segurança é obrigatório em pesados?", answer: "<strong>Sim</strong>, sempre que o veículo esteja equipado com ele.", options: ["Não", "Só em autoestrada", "Sim", "Só para o passageiro"], correct: 2 },
+            { category: 'seguranca', question: "O que é a condução defensiva?", answer: "Prever e antecipar erros dos outros para evitar acidentes.", options: ["Conduzir devagar", "Antecipar perigos", "Não deixar ultrapassar", "Usar muito o travão"], correct: 1 },
+            { category: 'seguranca', question: "Em caso de aquaplanagem, o que deve fazer?", answer: "Levantar o pé do acelerador e segurar o volante, sem travar bruscamente.", options: ["Travar a fundo", "Acelerar", "Desacelerar sem travar bruscamente", "Virar o volante"], correct: 2 },
+            { category: 'seguranca', question: "A carga mal acondicionada afeta:", answer: "A estabilidade e a distância de travagem.", options: ["Apenas o consumo", "A estabilidade do veículo", "Nada", "O ar condicionado"], correct: 1 },
+            { category: 'seguranca', question: "Para sair da cabine, como deve proceder?", answer: "Virado para o veículo, usando 3 pontos de apoio.", options: ["Saltar", "De frente para a rua", "De costas para a rua (virado para o veículo)", "A correr"], correct: 2 },
+            { category: 'seguranca', question: "O colete refletor é obrigatório?", answer: "Sim, deve estar acessível sem sair do veículo.", options: ["Não", "Sim, na mala", "Sim, acessível no habitáculo", "Só de noite"], correct: 2 },
+            { category: 'seguranca', question: "Em caso de paragem de emergência na autoestrada, onde coloca o triângulo?", answer: "A pelo menos 30 metros, visível a 100 metros.", options: ["10 metros", "30 metros", "50 metros", "Não precisa"], correct: 1 },
+            { category: 'seguranca', question: "O sistema ESP serve para:", answer: "Controlo Eletrónico de Estabilidade (corrige a trajetória).", options: ["Travagem", "Estabilidade", "Tração", "Suspensão"], correct: 1 },
+            { category: 'seguranca', question: "O que é o ASR?", answer: "Controlo de Tração (evita que as rodas patinem no arranque).", options: ["Travões", "Estabilidade", "Antiderrapagem/Tração", "Direção"], correct: 2 },
+            { category: 'seguranca', question: "Ao conduzir com vento lateral forte, deve:", answer: "Reduzir a velocidade e segurar firme o volante.", options: ["Acelerar", "Reduzir velocidade", "Travar a fundo", "Parar"], correct: 1 },
+            { category: 'seguranca', question: "O centro de gravidade alto num camião aumenta o risco de:", answer: "<strong>Capotamento</strong> em curva.", options: ["Derrapagem", "Capotamento", "Furo", "Aquaplanagem"], correct: 1 },
+            { category: 'seguranca', question: "O transporte de crianças em pesados de passageiros exige:", answer: "Sistemas de retenção adequados ou cinto de segurança (conforme idade/altura).", options: ["Ir ao colo", "Cinto ou sistema de retenção", "Nada", "Ir em pé"], correct: 1 },
+            { category: 'seguranca', question: "Onde ocorrem a maioria dos acidentes com pesados?", answer: "Em <strong>retas</strong> (por distração/fadiga) ou cruzamentos.", options: ["Curvas", "Retas", "Rotundas", "Autoestradas"], correct: 1 },
+
+            // DOCUMENTAÇÃO E REGULAMENTAÇÃO
+            { category: 'documentacao', question: "O que é o Alvará?", answer: "Título que permite o acesso à atividade de transportes.", options: ["Licença do motorista", "Acesso à atividade da empresa", "Seguro", "Inspeção"], correct: 1 },
+            { category: 'documentacao', question: "Quem emite o Alvará em Portugal?", answer: "O <strong>IMT</strong>.", options: ["ANSR", "GNR", "IMT", "Finanças"], correct: 2 },
+            { category: 'documentacao', question: "Qual a validade máxima do Alvará?", answer: "<strong>5 anos</strong> (renovável).", options: ["1 ano", "2 anos", "5 anos", "Vitalício"], correct: 2 },
+            { category: 'documentacao', question: "Para transporte internacional na UE, a empresa precisa de:", answer: "<strong>Licença Comunitária.</strong>", options: ["Alvará apenas", "Licença Comunitária", "Passaporte", "Guia especial"], correct: 1 },
+            { category: 'documentacao', question: "O que é Cabotagem?", answer: "Transporte nacional realizado por transportador de outro Estado-Membro.", options: ["Transporte internacional", "Transporte nacional por estrangeiro", "Transporte próprio", "Transporte de perigosas"], correct: 1 },
+            { category: 'documentacao', question: "A Guia de Transporte deve acompanhar a mercadoria?", answer: "<strong>Sim, sempre.</strong>", options: ["Não", "Só se for perigosa", "Sim", "Só em viagens longas"], correct: 2 },
+            { category: 'documentacao', question: "Quais os requisitos de acesso à atividade?", answer: "Idoneidade, Capacidade Profissional, Capacidade Financeira.", options: ["Idoneidade e Dinheiro", "Capacidade Profissional e Carta", "Idoneidade, Capacidade Profissional, Capacidade Financeira", "Apenas Alvará"], correct: 2 },
+            { category: 'documentacao', question: "O Gestor de Transportes garante qual requisito?", answer: "A <strong>Capacidade Profissional</strong>.", options: ["Idoneidade", "Capacidade Financeira", "Capacidade Profissional", "Segurança"], correct: 2 },
+            { category: 'documentacao', question: "Capital exigido para o 1º veículo (Capacidade Financeira):", answer: "<strong>9.000 euros.</strong>", options: ["1.000€", "5.000€", "9.000€", "15.000€"], correct: 2 },
+            { category: 'documentacao', question: "Capital exigido para cada veículo adicional:", answer: "<strong>5.000 euros.</strong>", options: ["1.000€", "5.000€", "9.000€", "2.500€"], correct: 1 },
+            { category: 'documentacao', question: "A falta de idoneidade pode levar a:", answer: "Inibição do exercício da atividade.", options: ["Multa apenas", "Prisão", "Inibição da atividade", "Nada"], correct: 2 },
+            { category: 'documentacao', question: "O CAM é obrigatório para:", answer: "Motoristas de veículos pesados de mercadorias e passageiros (atividade profissional).", options: ["Todos os condutores", "Só passageiros", "Motoristas profissionais de pesados", "Só internacionais"], correct: 2 },
+            { category: 'documentacao', question: "Validade da Carta de Qualificação de Motorista (CQM):", answer: "<strong>5 anos.</strong>", options: ["1 ano", "2 anos", "5 anos", "10 anos"], correct: 2 },
+            { category: 'documentacao', question: "Onde deve estar a Licença do Veículo?", answer: "A bordo do veículo (cópia certificada da Licença Comunitária ou licença nacional).", options: ["Na sede", "No IMT", "A bordo", "Em casa"], correct: 2 },
+            { category: 'documentacao', question: "O transporte por Conta Própria necessita de Alvará?", answer: "Não, apenas de <strong>Certificado</strong> (se aplicável) ou isento (regras específicas).", options: ["Sim, Alvará", "Não, é livre", "Certificado", "Licença Comunitária"], correct: 2 },
+            
+            // DIREITO LABORAL E OUTROS
+            { category: 'documentacao', question: "Qual a duração do período experimental (regra geral)?", answer: "<strong>90 dias</strong> (para a maioria dos trabalhadores).", options: ["30 dias", "60 dias", "90 dias", "180 dias"], correct: 2 },
+            { category: 'documentacao', question: "Quantos dias de férias tem direito por ano?", answer: "<strong>22 dias úteis.</strong>", options: ["20 dias", "22 dias", "25 dias", "30 dias"], correct: 1 },
+            { category: 'documentacao', question: "Faltas justificadas previsíveis comunicam-se com antecedência de:", answer: "<strong>5 dias.</strong>", options: ["1 dia", "3 dias", "5 dias", "10 dias"], correct: 2 },
+            { category: 'documentacao', question: "Faltas imprevisíveis comunicam-se:", answer: "Logo que possível.", options: ["Em 5 dias", "Logo que possível", "No dia seguinte", "Não precisa"], correct: 1 },
+            { category: 'documentacao', question: "O período de trabalho noturno é (salvo CCT):", answer: "Entre as <strong>22h e as 7h</strong>.", options: ["20h-06h", "21h-06h", "22h-07h", "00h-08h"], correct: 2 },
+            { category: 'documentacao', question: "Quem paga a Segurança Social?", answer: "A entidade empregadora desconta e paga.", options: ["O trabalhador direto", "A entidade empregadora", "O Estado", "Ninguém"], correct: 1 },
+            { category: 'documentacao', question: "O motorista deve verificar o veículo:", answer: "<strong>Diariamente</strong>, antes de iniciar o serviço.", options: ["Semanalmente", "Mensalmente", "Diariamente", "Quando avaria"], correct: 2 },
+            { category: 'documentacao', question: "A responsabilidade pela estiva da carga é:", answer: "Regra geral do <strong>Expedidor</strong> (salvo acordo em contrário).", options: ["Motorista", "Expedidor", "Destinatário", "Polícia"], correct: 1 },
+            { category: 'documentacao', question: "A responsabilidade pela condução com excesso de carga:", answer: "Pode ser partilhada entre Expedidor e Transportador.", options: ["Só motorista", "Só expedidor", "Partilhada", "Ninguém"], correct: 2 },
+            { category: 'documentacao', question: "CMR é:", answer: "Convenção relativa ao contrato de transporte internacional de mercadorias por estrada.", options: ["Seguro", "Convenção Internacional (Mercadorias)", "Imposto", "Licença"], correct: 1 },
+
+            // DIVERSOS (Preenchimento para 100)
+            { category: 'seguranca', question: "Sinalização de mercadorias perigosas (ADR) usa painéis:", answer: "Laranja.", options: ["Branco", "Azul", "Laranja", "Vermelho"], correct: 2 },
+            { category: 'seguranca', question: "O transporte de animais vivos exige:", answer: "Certificado específico e condições de bem-estar.", options: ["Nada", "Certificado específico", "Jaula", "Apenas guia"], correct: 1 },
+            { category: 'seguranca', question: "ATP refere-se a:", answer: "Transporte de produtos perecíveis (Temperatura Controlada).", options: ["Perigosos", "Perecíveis", "Animais", "Indivisíveis"], correct: 1 },
+            { category: 'mecanica', question: "Suspensão pneumática permite:", answer: "Regular a altura e dar mais conforto à carga/passageiros.", options: ["Correr mais", "Regular altura/Conforto", "Travar melhor", "Gastar menos pneus"], correct: 1 },
+            { category: 'mecanica', question: "Onde se coloca o triângulo em estradas nacionais?", answer: "A pelo menos 30 metros.", options: ["10m", "30m", "50m", "100m"], correct: 1 },
+            { category: 'mecanica', question: "Pneus cardados (recauchutados) podem ser usados no eixo da direção?", answer: "<strong>Não.</strong>", options: ["Sim", "Não", "Depende", "Só atrás"], correct: 1 },
+            { category: 'mecanica', question: "O nível do óleo verifica-se com motor:", answer: "Frio e plano.", options: ["Quente", "Frio e plano", "A trabalhar", "Em descida"], correct: 1 },
+            { category: 'documentacao', question: "O Livrete Individual de Controlo (LIC) serve para:", answer: "Registo de tempos em veículos isentos de tacógrafo.", options: ["Apontar avarias", "Registar tempos (sem tacógrafo)", "Apontar combustível", "Nada"], correct: 1 },
+            { category: 'seguranca', question: "A condução económica reduz:", answer: "Consumo e desgaste mecânico.", options: ["Tempo de viagem", "Consumo e desgaste", "Segurança", "Velocidade média"], correct: 1 },
+            { category: 'seguranca', question: "Antecipação no trânsito permite:", answer: "Evitar travagens bruscas e poupar combustível.", options: ["Chegar mais tarde", "Evitar travagens/Poupar", "Acelerar mais", "Nada"], correct: 1 },
+            { category: 'mecanica', question: "Direção assistida serve para:", answer: "Reduzir o esforço do condutor no volante.", options: ["Virar sozinha", "Reduzir esforço", "Aumentar raio de viragem", "Travar"], correct: 1 },
+            { category: 'documentacao', question: "Seguro de responsabilidade civil é:", answer: "Obrigatório.", options: ["Opcional", "Obrigatório", "Só para novos", "Só para velhos"], correct: 1 },
+            { category: 'seguranca', question: "Em caso de incêndio no motor, deve abrir o capot totalmente?", answer: "Não, apenas uma fenda para não alimentar o fogo com oxigénio.", options: ["Sim, todo", "Não, apenas fenda", "Não fazer nada", "Joga água"], correct: 1 },
+            { category: 'seguranca', question: "O uso de telemóvel ao volante é:", answer: "Proibido (salvo kit mãos livres, mas desaconselhado).", options: ["Permitido", "Proibido", "Só SMS", "Só com auricular"], correct: 1 },
+            { category: 'documentacao', question: "A quem pertence o disco/registo do tacógrafo?", answer: "À empresa (mas o condutor guarda por 28 dias).", options: ["Condutor", "Empresa", "Polícia", "IMT"], correct: 1 },
+            { category: 'mecanica', question: "AdBlue serve para:", answer: "Reduzir emissões de NOx (SCR).", options: ["Dar potência", "Limpar vidros", "Reduzir poluição (NOx)", "Lubrificar"], correct: 2 },
+            { category: 'mecanica', question: "Onde se abastece o AdBlue?", answer: "Em depósito próprio (tampa azul).", options: ["No gasóleo", "No óleo", "Depósito próprio", "Na água"], correct: 2 },
+            { category: 'seguranca', question: "Cargas indivisíveis podem exceder as dimensões?", answer: "Sim, mediante autorização especial (Transporte Especial).", options: ["Não", "Sim, com autorização", "Sempre", "Nunca"], correct: 1 },
+            { category: 'seguranca', question: "Cintas de amarração têm validade?", answer: "Não têm data, mas devem ser verificadas (cortes, desgaste).", options: ["1 ano", "5 anos", "Sem validade fixa (verificar estado)", "10 anos"], correct: 2 },
+            { category: 'tempos', question: "Conduzir sem cartão no tacógrafo digital é permitido?", answer: "Apenas se o cartão estiver avariado/roubado (com registo manual), ou veículo isento.", options: ["Sim", "Não", "Só em emergência (regras estritas)", "Sempre"], correct: 2 },
+            { category: 'tempos', question: "OUT (Out of Scope) no tacógrafo usa-se quando?", answer: "Circulação fora do âmbito do regulamento (ex: recinto privado).", options: ["Sempre", "Fora de âmbito/Privado", "Na autoestrada", "A dormir"], correct: 1 },
+            { category: 'documentacao', question: "Declaração Amigável deve ser preenchida:", answer: "Sempre que possível em acidentes sem feridos graves.", options: ["Nunca", "Sempre", "Só com polícia", "Só em feridos"], correct: 1 },
+            { category: 'seguranca', question: "Medicamentos podem afetar a condução?", answer: "Sim, verificar a bula (triângulo vermelho).", options: ["Não", "Sim", "Só antibióticos", "Só xarope"], correct: 1 },
+            { category: 'seguranca', question: "Fadiga causa:", answer: "Aumento do tempo de reação e erros.", options: ["Melhor condução", "Aumento tempo reação", "Diminuição tempo reação", "Nada"], correct: 1 },
+            { category: 'seguranca', question: "Stress no motorista:", answer: "Afeta a concentração e comportamento.", options: ["Ajuda", "Afeta negativamente", "É indiferente", "Melhora reflexos"], correct: 1 }
+        ];
+
+        // --- LÓGICA DA APLICAÇÃO ---
+        let currentMode = 'flashcard'; 
+        let currentIndex = 0;
+        let filteredQuestions = [...questionsDB];
+        let isFlipped = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadQuestion();
+        });
+
+        function setMode(mode) {
+            currentMode = mode;
+            const flashcardContainer = document.getElementById('flashcard-container');
+            const quizContainer = document.getElementById('quiz-container');
+            const btnFlash = document.getElementById('btn-flashcard');
+            const btnQuiz = document.getElementById('btn-quiz');
+            const modeLabel = document.getElementById('mode-label');
+
+            if (mode === 'flashcard') {
+                flashcardContainer.classList.remove('hidden');
+                quizContainer.classList.add('hidden');
+                btnFlash.className = "px-4 py-2 rounded-md text-sm font-medium transition-all bg-slate-700 text-white shadow";
+                btnQuiz.className = "px-4 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white";
+                modeLabel.innerText = "Modo Estudo (Flashcards)";
+                if(isFlipped) flipCard();
+            } else {
+                flashcardContainer.classList.add('hidden');
+                quizContainer.classList.remove('hidden');
+                btnQuiz.className = "px-4 py-2 rounded-md text-sm font-medium transition-all bg-slate-700 text-white shadow";
+                btnFlash.className = "px-4 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white";
+                modeLabel.innerText = "Modo Quiz";
+                resetQuizFeedback();
+            }
+            loadQuestion();
+        }
+
+        function filterQuestions(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+            });
+
+            const activeBtn = event.target;
+            if(activeBtn) {
+                activeBtn.className = "filter-btn active px-4 py-1.5 rounded-full text-sm font-semibold bg-yellow-500 text-white border border-yellow-600 shadow-lg ring-2 ring-offset-1 ring-yellow-400 transform scale-105";
+            }
+
+            if (category === 'all') {
+                filteredQuestions = [...questionsDB];
+            } else {
+                filteredQuestions = questionsDB.filter(q => q.category === category);
+            }
+            currentIndex = 0;
+            if(isFlipped) flipCard();
+            resetQuizFeedback();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (filteredQuestions.length === 0) return;
+            
+            const data = filteredQuestions[currentIndex];
+            const progressPct = ((currentIndex + 1) / filteredQuestions.length) * 100;
+            
+            document.getElementById('progress-bar').style.width = `${progressPct}%`;
+            document.getElementById('progress-text').innerText = `Questão ${currentIndex + 1} de ${filteredQuestions.length}`;
+
+            // Flashcard
+            document.getElementById('fc-category').innerText = getCategoryName(data.category);
+            document.getElementById('fc-question').innerHTML = data.question;
+            document.getElementById('fc-answer').innerHTML = data.answer;
+            
+            const badgeContainer = document.getElementById('fc-badges');
+            badgeContainer.innerHTML = '';
+            const catSpan = document.createElement('span');
+            catSpan.className = 'badge-category';
+            catSpan.innerText = getCategoryName(data.category);
+            badgeContainer.appendChild(catSpan);
+
+            // Quiz
+            document.getElementById('qz-category').innerText = getCategoryName(data.category);
+            document.getElementById('qz-question').innerHTML = data.question;
+            
+            const quizBadges = document.getElementById('qz-badges');
+            quizBadges.innerHTML = badgeContainer.innerHTML;
+
+            const optionsContainer = document.getElementById('qz-options');
+            optionsContainer.innerHTML = '';
+            
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50 transition-all flex items-center group relative overflow-hidden";
+                btn.onclick = () => checkAnswer(idx, data.correct, data.answer, btn);
+                
+                btn.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center mr-4 group-hover:bg-blue-200 group-hover:text-blue-700 transition-colors border border-slate-200 shrink-0">
+                        ${String.fromCharCode(65 + idx)}
+                    </div>
+                    <span class="text-slate-700 font-medium group-hover:text-slate-900">${opt}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx, correctIdx, explanation, btn) {
+            const buttons = document.getElementById('qz-options').querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            const isCorrect = selectedIdx === correctIdx;
+            const feedbackBox = document.getElementById('qz-feedback');
+            const fbTitle = document.getElementById('fb-title');
+            const fbText = document.getElementById('fb-text');
+            const fbIcon = document.getElementById('fb-icon');
+
+            feedbackBox.classList.remove('hidden', 'bg-green-50', 'border-green-200', 'bg-red-50', 'border-red-200');
+            
+            if (isCorrect) {
+                btn.classList.add('ring-2', 'ring-green-500', 'bg-green-50', 'border-green-500');
+                btn.querySelector('div').classList.add('bg-green-500', 'text-white', 'border-green-500');
+                
+                feedbackBox.classList.add('bg-green-50', 'border-green-200');
+                fbIcon.innerHTML = `<i data-lucide="check-circle" class="w-6 h-6 text-green-600"></i>`;
+                fbTitle.innerText = "Correto!";
+                fbTitle.className = "font-bold text-sm mb-1 text-green-800";
+            } else {
+                btn.classList.add('ring-2', 'ring-red-500', 'bg-red-50', 'border-red-500');
+                btn.querySelector('div').classList.add('bg-red-500', 'text-white', 'border-red-500');
+                
+                const correctBtn = buttons[correctIdx];
+                correctBtn.classList.add('ring-2', 'ring-green-500', 'bg-green-50', 'border-green-500');
+                
+                feedbackBox.classList.add('bg-red-50', 'border-red-200');
+                fbIcon.innerHTML = `<i data-lucide="x-circle" class="w-6 h-6 text-red-600"></i>`;
+                fbTitle.innerText = "Incorreto";
+                fbTitle.className = "font-bold text-sm mb-1 text-red-800";
+            }
+
+            fbText.innerHTML = explanation;
+            lucide.createIcons();
+        }
+
+        function resetQuizFeedback() {
+            document.getElementById('qz-feedback').classList.add('hidden');
+        }
+
+        function flipCard() {
+            const container = document.getElementById('flashcard-container');
+            container.classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function nextQuestion() {
+            if (currentIndex < filteredQuestions.length - 1) {
+                currentIndex++;
+                if (isFlipped) flipCard();
+                resetQuizFeedback();
+                loadQuestion();
+            } else {
+                alert("Fim das questões deste tópico!");
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                if (isFlipped) flipCard();
+                resetQuizFeedback();
+                loadQuestion();
+            }
+        }
+
+        function getCategoryName(cat) {
+            const map = {
+                'tempos': 'Tempos de Condução e Repouso',
+                'mecanica': 'Mecânica e Física',
+                'seguranca': 'Segurança e Socorrismo',
+                'documentacao': 'Regulamentação e Documentos'
+            };
+            return map[cat] || 'Geral';
+        }
+    </script>
+</body>
+</html>
